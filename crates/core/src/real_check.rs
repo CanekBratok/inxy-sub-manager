@@ -309,20 +309,45 @@ pub async fn check_node_real(
         }
     };
 
-    let started = Instant::now();
-    let probe = client.get(TEST_URL).send().await;
+    // Request 1 (cold): verifies end-to-end HTTPS tunnel through proxy and warms up keep-alive TLS session
+    let cold_started = Instant::now();
+    let probe1 = client.get(TEST_URL).send().await;
 
-    let _ = child.kill().await;
-    let _ = child.wait().await;
-
-    match probe {
+    let result = match probe1 {
         Ok(resp) => {
             let code = resp.status().as_u16();
+            // Drain response body so reqwest returns the TLS tunnel to the keep-alive pool
+            let _ = resp.bytes().await;
+            let cold_ms = cold_started.elapsed().as_millis().max(1) as u64;
+
             if code == 204 || (200..300).contains(&code) {
+                // Request 2 (warm keep-alive): measures true 1-RTT latency through the already-open tunnel
+                // (without double-counting cold TCP + Reality + TLS handshakes)
+                let warm_started = Instant::now();
+                let warm_timeout = Duration::from_millis(timeout_ms.min(3000));
+                let measured_ms = match tokio::time::timeout(
+                    warm_timeout,
+                    client.get(TEST_URL).send(),
+                )
+                .await
+                {
+                    Ok(Ok(resp2)) => {
+                        let code2 = resp2.status().as_u16();
+                        let _ = resp2.bytes().await;
+                        if code2 == 204 || (200..300).contains(&code2) {
+                            let warm_ms = warm_started.elapsed().as_millis().max(1) as u64;
+                            warm_ms.min(cold_ms)
+                        } else {
+                            cold_ms
+                        }
+                    }
+                    _ => cold_ms,
+                };
+
                 RealCheckResult {
                     node: node.clone(),
                     ok: true,
-                    latency_ms: Some(started.elapsed().as_millis().max(1) as u64),
+                    latency_ms: Some(measured_ms),
                     engine: Some(kind.as_str().to_string()),
                     error: None,
                 }
@@ -343,7 +368,11 @@ pub async fn check_node_real(
             engine: Some(kind.as_str().to_string()),
             error: Some(format!("Нет реального трафика: {:#}", anyhow::Error::from(e))),
         },
-    }
+    };
+
+    let _ = child.kill().await;
+    let _ = child.wait().await;
+    result
 }
 
 pub async fn run_stage2_real_checks(

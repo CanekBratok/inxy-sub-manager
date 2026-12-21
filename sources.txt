@@ -22,3 +22,12 @@ https://raw.githubusercontent.com/Andrejewild/vless-free-keys-russia/main/sub.tx
 https://raw.githubusercontent.com/Andrejewild/vless-free-keys-russia/main/base64.txt
 https://raw.githubusercontent.com/MustafaBaqer/VestraNet-Nodes/main/subscriptions/mix-normal.txt
 https://raw.githubusercontent.com/MustafaBaqer/VestraNet-Nodes/main/subscriptions/mix-base64.txt
+https://raw.githubusercontent.com/OlenniyPenis/ChaiVPN/main/sub-extra-white.txt
+https://raw.githubusercontent.com/rekt0ro/ProxyRift/main/subscriptions/all.txt
+https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/v2ray-base64.txt
+https://raw.githubusercontent.com/svinakraft-maker/FlareFeed/main/public/ru.txt
+https://gitverse.ru/api/repos/RoGo/mobile-whitelist/raw/branch/master/mobile-whitelist-1.txt
+https://gitverse.ru/api/repos/GordeyTsy/vless-subscription/raw/branch/master/vless_universal.txt
+https://raw.githubusercontent.com/Andrejewild/hiddify-singbox-configs-ru/main/sub.txt
+https://raw.githubusercontent.com/Andrejewild/happ-v2rayng-configs/main/sub.txt
+https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/top100.txt

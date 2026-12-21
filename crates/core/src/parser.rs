@@ -113,11 +113,31 @@ pub fn decode_subscription_payload(raw: &str) -> String {
     out
 }
 
+fn unescape_html_entities(input: &str) -> String {
+    if !input.contains('&') && !input.contains("<br") {
+        return input.to_string();
+    }
+    input
+        .replace("&amp;", "&")
+        .replace("&#38;", "&")
+        .replace("&#x26;", "&")
+        .replace("&#X26;", "&")
+        .replace("&quot;", "\"")
+        .replace("&#34;", "\"")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("<br/>", "\n")
+        .replace("<br>", "\n")
+}
+
 pub fn extract_raw_uris(payload: &str) -> Vec<String> {
     let decoded = decode_subscription_payload(payload);
+    let cleaned = unescape_html_entities(&decoded);
     let mut uris = Vec::new();
-    for m in uri_regex().find_iter(&decoded) {
-        let candidate = m.as_str().trim_end_matches([',', ';', ')', ']']);
+    for m in uri_regex().find_iter(&cleaned) {
+        let candidate = m
+            .as_str()
+            .trim_end_matches([',', ';', ')', ']', '`', '\'', '"', '.']);
         if !candidate.is_empty() {
             uris.push(candidate.to_string());
         }
@@ -699,5 +719,15 @@ mod tests {
             parsed.original_remark.as_deref(),
             Some("[DE] 42ms | 98% up | sni:yandex.ru")
         );
+    }
+
+    #[test]
+    fn parses_html_escaped_telegram_vless_links() {
+        let html = r#"<div class="tgme_widget_message_text"><code>vless://11111111-2222-3333-4444-555555555555@9.8.7.6:443?security=reality&amp;sni=vk.com&amp;pbk=xyz&amp;type=tcp#TGNode</code></div>"#;
+        let nodes = extract_unique_nodes(html);
+        assert_eq!(nodes.len(), 1);
+        assert!(nodes[0].is_reality());
+        assert_eq!(nodes[0].sni.as_deref(), Some("vk.com"));
+        assert_eq!(nodes[0].host, "9.8.7.6");
     }
 }

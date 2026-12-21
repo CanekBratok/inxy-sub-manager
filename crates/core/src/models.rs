@@ -288,6 +288,8 @@ pub struct RunConfig {
     pub geoip_path: PathBuf,
     pub output_dir: PathBuf,
     pub whitelist_enabled: bool,
+    #[serde(default)]
+    pub vless_only: bool,
     pub real_check_enabled: bool,
     pub top_limit: usize,
     pub max_fails: u32,
@@ -311,6 +313,7 @@ impl RunConfig {
             output_dir: work_dir.clone(),
             work_dir,
             whitelist_enabled: true,
+            vless_only: false,
             real_check_enabled: false,
             top_limit: 50,
             max_fails: 3,
@@ -333,11 +336,15 @@ pub struct SourceCheckResult {
     pub status_code: Option<u16>,
     pub latency_ms: u64,
     pub valid_nodes: usize,
+    #[serde(default)]
+    pub vless_nodes: usize,
     pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DiscoveredSource {
+    #[serde(default = "default_platform")]
+    pub platform: String,
     pub repo: String,
     pub raw_url: String,
     pub reason: String,
@@ -345,8 +352,14 @@ pub struct DiscoveredSource {
     pub verified: bool,
     pub status_code: Option<u16>,
     pub valid_nodes: usize,
+    #[serde(default)]
+    pub vless_nodes: usize,
     pub already_exists: bool,
     pub error: Option<String>,
+}
+
+fn default_platform() -> String {
+    "github".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -1,5 +1,5 @@
 use crate::events::{LogLevel, SharedSink};
-use crate::models::{ProxyNode, SourceCheckResult};
+use crate::models::{Protocol, ProxyNode, SourceCheckResult};
 use crate::parser::extract_unique_nodes;
 use futures::stream::{self, StreamExt};
 use reqwest::Client;
@@ -30,6 +30,7 @@ pub async fn check_source_url(client: &Client, url: &str) -> SourceCheckResult {
                     status_code,
                     latency_ms: started.elapsed().as_millis() as u64,
                     valid_nodes: 0,
+                    vless_nodes: 0,
                     error: Some(format!("HTTP {}", status.as_u16())),
                 };
             }
@@ -37,12 +38,17 @@ pub async fn check_source_url(client: &Client, url: &str) -> SourceCheckResult {
                 Ok(body) => {
                     let nodes = extract_unique_nodes(&body);
                     let valid_nodes = nodes.len();
+                    let vless_nodes = nodes
+                        .iter()
+                        .filter(|n| n.protocol == Protocol::Vless)
+                        .count();
                     SourceCheckResult {
                         url: url.to_string(),
                         ok: valid_nodes > 0,
                         status_code,
                         latency_ms: started.elapsed().as_millis() as u64,
                         valid_nodes,
+                        vless_nodes,
                         error: if valid_nodes == 0 {
                             Some("No valid proxy configs found".to_string())
                         } else {
@@ -56,6 +62,7 @@ pub async fn check_source_url(client: &Client, url: &str) -> SourceCheckResult {
                     status_code,
                     latency_ms: started.elapsed().as_millis() as u64,
                     valid_nodes: 0,
+                    vless_nodes: 0,
                     error: Some(format!("Body read error: {}", e)),
                 },
             }
@@ -66,6 +73,7 @@ pub async fn check_source_url(client: &Client, url: &str) -> SourceCheckResult {
             status_code: None,
             latency_ms: started.elapsed().as_millis() as u64,
             valid_nodes: 0,
+            vless_nodes: 0,
             error: Some(e.to_string()),
         },
     }

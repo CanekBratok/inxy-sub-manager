@@ -169,8 +169,9 @@ export function SourcesTab({ onRefreshDashboard, onToast }: SourcesTabProps) {
             Источники и ИИ-поиск
           </h1>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Редактор <code className="text-zinc-300">sources.txt</code> и автопоиск свежих
-            репозиториев через GitHub Search API + LLM
+            Редактор <code className="text-zinc-300">sources.txt</code> и мульти-поиск VLESS через{" "}
+            <strong className="text-zinc-300">GitHub, GitVerse, GitLab, Codeberg и Telegram</strong>{" "}
+            с фильтрацией через LLM
           </p>
         </div>
 
@@ -198,7 +199,7 @@ export function SourcesTab({ onRefreshDashboard, onToast }: SourcesTabProps) {
             ) : (
               <Sparkles className="w-3.5 h-3.5" />
             )}
-            {discovering ? "Ищем через GitHub + ИИ..." : "Найти новые источники через ИИ"}
+            {discovering ? "Ищем (GitHub + GitVerse + GitLab + TG)..." : "Найти новые источники через ИИ"}
           </button>
         </div>
       </div>
@@ -231,6 +232,7 @@ export function SourcesTab({ onRefreshDashboard, onToast }: SourcesTabProps) {
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
+                    <PlatformBadge platform={item.platform} />
                     <span className="text-xs font-semibold text-zinc-100">
                       {item.repo}
                     </span>
@@ -240,7 +242,7 @@ export function SourcesTab({ onRefreshDashboard, onToast }: SourcesTabProps) {
                     {item.verified ? (
                       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] bg-emerald-500/15 text-emerald-300">
                         <CheckCircle2 className="w-3 h-3" />
-                        HTTP {item.status_code} · {item.valid_nodes} ключей
+                        HTTP {item.status_code} · {item.valid_nodes} ключей (VLESS: {item.vless_nodes})
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] bg-rose-500/15 text-rose-300">
@@ -316,6 +318,7 @@ export function SourcesTab({ onRefreshDashboard, onToast }: SourcesTabProps) {
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-2">
+                      <PlatformBadge platform={inferPlatform(url)} />
                       <span className="font-mono text-xs text-zinc-200 truncate">
                         {url}
                       </span>
@@ -334,7 +337,7 @@ export function SourcesTab({ onRefreshDashboard, onToast }: SourcesTabProps) {
                         {check.ok ? (
                           <span className="text-emerald-400 flex items-center gap-1">
                             <CheckCircle2 className="w-3 h-3" />
-                            HTTP {check.status_code} · {check.valid_nodes} ключей ·{" "}
+                            HTTP {check.status_code} · {check.valid_nodes} ключей (VLESS: {check.vless_nodes}) ·{" "}
                             {check.latency_ms} мс
                           </span>
                         ) : (
@@ -375,5 +378,35 @@ export function SourcesTab({ onRefreshDashboard, onToast }: SourcesTabProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+function inferPlatform(url: string): string {
+  const lower = url.toLowerCase();
+  if (lower.includes("githubusercontent.com") || lower.includes("github.com")) return "github";
+  if (lower.includes("gitverse.ru")) return "gitverse";
+  if (lower.includes("gitlab.com") || lower.includes("gitlab.")) return "gitlab";
+  if (lower.includes("codeberg.org")) return "codeberg";
+  if (lower.includes("t.me/") || lower.includes("telegram.me/")) return "telegram";
+  return "web";
+}
+
+function PlatformBadge({ platform }: { platform: string }) {
+  const p = (platform || "web").toLowerCase();
+  const styles: Record<string, { label: string; cls: string }> = {
+    github: { label: "GitHub", cls: "bg-zinc-800 text-zinc-200 border-white/10" },
+    gitverse: { label: "GitVerse", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
+    gitlab: { label: "GitLab", cls: "bg-orange-500/15 text-orange-300 border-orange-500/30" },
+    codeberg: { label: "Codeberg", cls: "bg-sky-500/15 text-sky-300 border-sky-500/30" },
+    telegram: { label: "Telegram", cls: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30" },
+    web: { label: "Web", cls: "bg-violet-500/15 text-violet-300 border-violet-500/30" },
+  };
+  const cfg = styles[p] ?? styles.web;
+  return (
+    <span
+      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border shrink-0 ${cfg.cls}`}
+    >
+      {cfg.label}
+    </span>
   );
 }

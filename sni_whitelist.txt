@@ -5,24 +5,36 @@
 # Экосистема VK / Mail.ru
 vk.com
 vk.ru
+vk-cdn.net
+vk-portal.net
+vkuser.net
 userapi.com
+mycdn.me
 mail.ru
 ok.ru
+okcdn.ru
 dzen.ru
 max.ru
 
 # Экосистема Яндекс
 yandex.ru
+yandex.net
 ya.ru
+ya.net
 yastatic.net
 kinopoisk.ru
 
 # Маркетплейсы и сервисы
 ozon.ru
+ozone.ru
+ozonusercontent.com
 wildberries.ru
 wb.ru
+wbstatic.net
 avito.ru
+avito.st
 2gis.ru
+2gis.com
 rutube.ru
 hh.ru
 rzd.ru
@@ -31,10 +43,13 @@ rzd.ru
 gosuslugi.ru
 sberbank.ru
 sber.ru
+sbercloud.ru
+sberdevices.ru
 tbank.ru
 tinkoff.ru
 alfabank.ru
 vtb.ru
+mtsbank.ru
 pochta.ru
 nalog.gov.ru
 mos.ru

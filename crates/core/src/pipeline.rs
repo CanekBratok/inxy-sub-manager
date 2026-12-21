@@ -5,7 +5,7 @@ use crate::filter::matches_whitelist_policy;
 use crate::geoip::GeoIpResolver;
 use crate::io_files::{read_lines_clean, read_whitelist};
 use crate::models::{
-    PipelineReport, ProxyNode, RunConfig, RunStats, SingleCheckResult, StateFile,
+    PipelineReport, Protocol, ProxyNode, RunConfig, RunStats, SingleCheckResult, StateFile,
 };
 use crate::parser::{deduplicate_nodes, parse_uri};
 use crate::real_check::{check_node_real, run_stage2_real_checks, DetectedEngines};
@@ -29,8 +29,8 @@ pub async fn run_pipeline(
         LogLevel::Info,
         "pipeline",
         format!(
-            "Запуск проверки: whitelist={}, real_check={}, top={}, max_fails={}",
-            cfg.whitelist_enabled, cfg.real_check_enabled, cfg.top_limit, cfg.max_fails
+            "Запуск проверки: whitelist={}, vless_only={}, real_check={}, top={}, max_fails={}",
+            cfg.whitelist_enabled, cfg.vless_only, cfg.real_check_enabled, cfg.top_limit, cfg.max_fails
         ),
     );
 
@@ -87,9 +87,29 @@ pub async fn run_pipeline(
         ),
     );
 
-    // 3. Whitelist filtering
-    let filtered_nodes: Vec<ProxyNode> = if cfg.whitelist_enabled {
+    // 3. Protocol & Whitelist filtering
+    let protocol_nodes: Vec<ProxyNode> = if cfg.vless_only {
         let kept: Vec<ProxyNode> = unique_nodes
+            .into_iter()
+            .filter(|n| n.protocol == Protocol::Vless)
+            .collect();
+        sink.log(
+            LogLevel::Info,
+            "filter",
+            format!(
+                "Фильтр --vless-only: осталось {} VLESS узлов из {}",
+                kept.len(),
+                unique_count
+            ),
+        );
+        kept
+    } else {
+        unique_nodes
+    };
+
+    let pre_whitelist_count = protocol_nodes.len();
+    let filtered_nodes: Vec<ProxyNode> = if cfg.whitelist_enabled {
+        let kept: Vec<ProxyNode> = protocol_nodes
             .into_iter()
             .filter(|node| matches_whitelist_policy(node, &sni_whitelist))
             .collect();
@@ -99,13 +119,13 @@ pub async fn run_pipeline(
             format!(
                 "Фильтр --whitelist: осталось {} из {} узлов (отсеяно {})",
                 kept.len(),
-                unique_count,
-                unique_count.saturating_sub(kept.len())
+                pre_whitelist_count,
+                pre_whitelist_count.saturating_sub(kept.len())
             ),
         );
         kept
     } else {
-        unique_nodes
+        protocol_nodes
     };
     let after_whitelist = filtered_nodes.len();
 

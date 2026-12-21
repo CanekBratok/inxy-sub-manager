@@ -235,9 +235,9 @@ export function SettingsTab({
       <SectionCard
         icon={Sliders}
         title="Параметры фильтрации и проверки"
-        subtitle="Соответствуют флагам CLI: --whitelist, --real-check, --top, --max-fails"
+        subtitle="Соответствуют флагам CLI: --whitelist, --vless-only, --real-check, --top, --max-fails"
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <ToggleRow
             label="Фильтр белых списков (--whitelist)"
             description="Оставлять VLESS Reality / подходящие транспорты с доменами из sni_whitelist.txt"
@@ -245,8 +245,14 @@ export function SettingsTab({
             onChange={(v) => patch("whitelist_enabled", v)}
           />
           <ToggleRow
+            label="Только VLESS (--vless-only)"
+            description="Искать и проверять только VLESS-узлы (ускоряет проверку и убирает лишние протоколы)"
+            checked={form.vless_only}
+            onChange={(v) => patch("vless_only", v)}
+          />
+          <ToggleRow
             label="Проверка реального трафика (--real-check)"
-            description="Поднимать xray / sing-box и запрашивать gstatic generate_204"
+            description="Поднимать xray / sing-box и замерять чистый warm keep-alive пинг до generate_204"
             checked={form.real_check_enabled}
             onChange={(v) => patch("real_check_enabled", v)}
           />

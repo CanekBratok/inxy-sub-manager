@@ -46,6 +46,10 @@ struct Cli {
     #[arg(long)]
     whitelist: bool,
 
+    /// Искать и проверять только протокол VLESS (игнорировать VMess/SS/Trojan/HY2)
+    #[arg(long)]
+    vless_only: bool,
+
     /// Включить Этап 2: проверка реального HTTPS-трафика через xray или sing-box
     #[arg(long)]
     real_check: bool,
@@ -200,6 +204,7 @@ async fn main() -> Result<()> {
         geoip_path,
         output_dir,
         whitelist_enabled: cli.whitelist,
+        vless_only: cli.vless_only,
         real_check_enabled: cli.real_check,
         top_limit: cli.top,
         max_fails: cli.max_fails,

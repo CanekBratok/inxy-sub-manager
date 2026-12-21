@@ -107,6 +107,7 @@ export interface AppSettings {
   top_limit: number;
   max_fails: number;
   whitelist_enabled: boolean;
+  vless_only: boolean;
   real_check_enabled: boolean;
   stage1_concurrency: number;
   stage2_concurrency: number;
@@ -126,10 +127,12 @@ export interface SourceCheckResult {
   status_code: number | null;
   latency_ms: number;
   valid_nodes: number;
+  vless_nodes: number;
   error: string | null;
 }
 
 export interface DiscoveredSource {
+  platform: string;
   repo: string;
   raw_url: string;
   reason: string;
@@ -137,6 +140,7 @@ export interface DiscoveredSource {
   verified: boolean;
   status_code: number | null;
   valid_nodes: number;
+  vless_nodes: number;
   already_exists: boolean;
   error: string | null;
 }

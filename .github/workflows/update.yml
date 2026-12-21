@@ -11,6 +11,11 @@ on:
         required: false
         default: false
         type: boolean
+      vless_only:
+        description: 'Собирать и проверять только VLESS (--vless-only)'
+        required: false
+        default: true
+        type: boolean
       top:
         description: 'Количество лучших узлов (--top)'
         required: false
@@ -159,10 +164,16 @@ jobs:
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           TOP_LIMIT: ${{ github.event.inputs.top || '100' }}
           MAX_FAILS: ${{ github.event.inputs.max_fails || '3' }}
+          VLESS_ONLY: ${{ github.event.inputs.vless_only || 'true' }}
         run: |
           set -euo pipefail
+          EXTRA_FLAGS=""
+          if [ "${VLESS_ONLY}" = "true" ]; then
+            EXTRA_FLAGS="--vless-only"
+          fi
           ./target/release/inxy-sub \
             --whitelist \
+            ${EXTRA_FLAGS} \
             --real-check \
             --top "${TOP_LIMIT}" \
             --max-fails "${MAX_FAILS}"
