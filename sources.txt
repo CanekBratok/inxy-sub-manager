@@ -1,0 +1,24 @@
+# Список raw-источников подписок (поддерживаются plaintext и Base64)
+# Комментарии начинаются с #
+
+https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/Vless-Reality-White-Lists-Rus-Mobile.txt
+https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-all.txt
+https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS.txt
+https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS_mobile.txt
+https://raw.githubusercontent.com/zieng2/wl/main/vless.txt
+https://raw.githubusercontent.com/zieng2/wl/main/vless_universal.txt
+https://raw.githubusercontent.com/barry-far/V2ray-Config/main/All_Configs_Sub.txt
+https://raw.githubusercontent.com/grisha-seleznev/free-vless-keys-russia/main/keys.txt
+https://raw.githubusercontent.com/aviamastersgh/vpn-free-russia/main/ru_configs.txt
+https://raw.githubusercontent.com/grisha-seleznev/free-vless-keys-russia/main/sub.txt
+https://raw.githubusercontent.com/lm705/vair/main/vless_alive.txt
+https://raw.githubusercontent.com/lm705/vair/main/all_alive.txt
+https://raw.githubusercontent.com/qubertuwu/whitelist/main/list.txt
+https://raw.githubusercontent.com/aviamastersgh/vpn-free-russia/main/verified_configs.txt
+https://raw.githubusercontent.com/kilib1k/Sabkivpnfree/main/subscription.txt
+https://raw.githubusercontent.com/aviamastersgh/vpn-free-russia/main/all_configs.txt
+https://raw.githubusercontent.com/Andrejewild/bypass-whitelist-vpn/main/sub.txt
+https://raw.githubusercontent.com/Andrejewild/vless-free-keys-russia/main/sub.txt
+https://raw.githubusercontent.com/Andrejewild/vless-free-keys-russia/main/base64.txt
+https://raw.githubusercontent.com/MustafaBaqer/VestraNet-Nodes/main/subscriptions/mix-normal.txt
+https://raw.githubusercontent.com/MustafaBaqer/VestraNet-Nodes/main/subscriptions/mix-base64.txt

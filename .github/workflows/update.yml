@@ -1,0 +1,222 @@
+name: Update INXY Whitelist Subscription
+
+on:
+  schedule:
+    # Запуск каждые 30 минут
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    inputs:
+      discover_sources:
+        description: 'Запустить ИИ-поиск новых источников (--discover-sources)'
+        required: false
+        default: false
+        type: boolean
+      top:
+        description: 'Количество лучших узлов (--top)'
+        required: false
+        default: '100'
+        type: string
+      max_fails:
+        description: 'Порог неудач подряд до удаления из state.json (--max-fails)'
+        required: false
+        default: '3'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: inxy-whitelist-sub-update
+  cancel-in-progress: false
+
+jobs:
+  update-subscription:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: '.'
+
+      - name: Download xray-core (Linux x86_64) for --real-check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          XRAY_DIR="${RUNNER_TEMP}/xray-bin"
+          mkdir -p "${XRAY_DIR}"
+
+          DOWNLOAD_URL=$(curl -fsSL \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/XTLS/Xray-core/releases/latest" \
+            | jq -r '.assets[] | select(.name == "Xray-linux-64.zip") | .browser_download_url' \
+            | head -n 1)
+
+          if [ -z "${DOWNLOAD_URL}" ] || [ "${DOWNLOAD_URL}" = "null" ]; then
+            echo "Fallback to latest direct download URL"
+            DOWNLOAD_URL="https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-64.zip"
+          fi
+
+          curl -fsSL -L "${DOWNLOAD_URL}" -o "${RUNNER_TEMP}/xray.zip"
+          unzip -o -j "${RUNNER_TEMP}/xray.zip" "xray" -d "${XRAY_DIR}"
+          chmod +x "${XRAY_DIR}/xray"
+          echo "${XRAY_DIR}" >> "${GITHUB_PATH}"
+          "${XRAY_DIR}/xray" version
+
+      - name: Download sing-box (Linux x86_64) for Hysteria2 --real-check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SB_DIR="${RUNNER_TEMP}/singbox-bin"
+          mkdir -p "${SB_DIR}"
+
+          DOWNLOAD_URL=$(curl -fsSL \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/SagerNet/sing-box/releases/latest" \
+            | jq -r '.assets[] | select(.name | test("linux-amd64\\.tar\\.gz$")) | .browser_download_url' \
+            | head -n 1)
+
+          if [ -n "${DOWNLOAD_URL}" ] && [ "${DOWNLOAD_URL}" != "null" ]; then
+            curl -fsSL -L "${DOWNLOAD_URL}" -o "${RUNNER_TEMP}/singbox.tar.gz"
+            tar -xzf "${RUNNER_TEMP}/singbox.tar.gz" -C "${RUNNER_TEMP}"
+            SB_BIN=$(find "${RUNNER_TEMP}" -maxdepth 2 -type f -name "sing-box" | head -n 1)
+            if [ -n "${SB_BIN}" ]; then
+              cp "${SB_BIN}" "${SB_DIR}/sing-box"
+              chmod +x "${SB_DIR}/sing-box"
+              echo "${SB_DIR}" >> "${GITHUB_PATH}"
+              "${SB_DIR}/sing-box" version
+            fi
+          fi || echo "sing-box download skipped, continuing with xray-core"
+
+      - name: Download GeoLite2-Country.mmdb (if missing)
+        env:
+          GEOIP_URL: ${{ secrets.GEOIP_URL }}
+        run: |
+          if [ ! -f GeoLite2-Country.mmdb ]; then
+            URL="${GEOIP_URL:-https://github.com/P3TERX/GeoLite.mmdb/raw/download/GeoLite2-Country.mmdb}"
+            curl -fsSL -L --max-time 30 "${URL}" -o GeoLite2-Country.mmdb || rm -f GeoLite2-Country.mmdb
+          fi
+          ls -lh GeoLite2-Country.mmdb 2>/dev/null || echo "GeoIP DB unavailable, continuing with XX tags"
+
+      - name: Restore state.json and sources.txt from sub branch
+        run: |
+          set -e
+          if git ls-remote --exit-code --heads origin sub >/dev/null 2>&1; then
+            git fetch origin sub --depth=1
+            git show origin/sub:state.json > state.json 2>/dev/null || true
+            if git show origin/sub:sources.txt > /tmp/sub_sources.txt 2>/dev/null; then
+              # Сохраняем ручные источники из main и добавляем найденные ИИ из ветки sub
+              cat sources.txt /tmp/sub_sources.txt | awk '!seen[$0]++' > /tmp/merged_sources.txt
+              mv /tmp/merged_sources.txt sources.txt
+            fi
+          fi
+
+      - name: Build CLI aggregator (release)
+        run: cargo build --release -p inxy-sub-cli
+
+      - name: Discover new sources via GitHub + LLM (once daily or manual)
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || 'https://ai.ghostly.su/v1' }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL || 'gpt-6.1-sol' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE_DISCOVER: ${{ github.event.inputs.discover_sources }}
+        run: |
+          set -euo pipefail
+          UTC_HOUR=$(date -u +%H)
+          UTC_MIN=$(date -u +%M)
+          SHOULD_RUN="false"
+
+          if [ "${FORCE_DISCOVER}" = "true" ]; then
+            SHOULD_RUN="true"
+          elif [ "${{ github.event_name }}" = "schedule" ] && [ "${UTC_HOUR}" = "03" ] && [ "$((10#${UTC_MIN}))" -lt 30 ]; then
+            SHOULD_RUN="true"
+          fi
+
+          if [ "${SHOULD_RUN}" = "true" ]; then
+            echo "Running --discover-sources..."
+            ./target/release/inxy-sub --discover-sources
+          else
+            echo "Skipping --discover-sources (runs daily at 03:00 UTC or via workflow_dispatch)"
+          fi
+
+      - name: Collect, filter, verify and generate subscriptions
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          TOP_LIMIT: ${{ github.event.inputs.top || '100' }}
+          MAX_FAILS: ${{ github.event.inputs.max_fails || '3' }}
+        run: |
+          set -euo pipefail
+          ./target/release/inxy-sub \
+            --whitelist \
+            --real-check \
+            --top "${TOP_LIMIT}" \
+            --max-fails "${MAX_FAILS}"
+
+      - name: Publish single-commit snapshot to sub branch (only if changed)
+        run: |
+          set -euo pipefail
+          FILES="sub.txt sub_b64.txt sub_reality.txt sub_all.txt state.json sources.txt"
+          STAGE_DIR="${RUNNER_TEMP}/sub-stage"
+          rm -rf "${STAGE_DIR}"
+          mkdir -p "${STAGE_DIR}"
+
+          for f in ${FILES}; do
+            if [ -f "${f}" ]; then
+              cp "${f}" "${STAGE_DIR}/${f}"
+            fi
+          done
+
+          # Проверяем, изменились ли файлы относительно текущей ветки sub
+          CHANGED="false"
+          if git rev-parse --verify origin/sub >/dev/null 2>&1; then
+            for f in ${FILES}; do
+              if [ -f "${STAGE_DIR}/${f}" ]; then
+                if ! git show "origin/sub:${f}" > "${RUNNER_TEMP}/old_${f}" 2>/dev/null; then
+                  CHANGED="true"
+                  break
+                fi
+                if ! cmp -s "${STAGE_DIR}/${f}" "${RUNNER_TEMP}/old_${f}"; then
+                  CHANGED="true"
+                  break
+                fi
+              fi
+            done
+          else
+            CHANGED="true"
+          fi
+
+          if [ "${CHANGED}" != "true" ]; then
+            echo "No subscription changes detected — skipping force-push to sub branch."
+            exit 0
+          fi
+
+          # Создаём чистый orphan-коммит в отдельном worktree, чтобы в ветке sub всегда был ровно 1 коммит
+          PUB_DIR="${RUNNER_TEMP}/sub-publish"
+          rm -rf "${PUB_DIR}"
+          mkdir -p "${PUB_DIR}"
+          cp "${STAGE_DIR}"/* "${PUB_DIR}/"
+
+          cd "${PUB_DIR}"
+          git init -b sub
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "chore(sub): update whitelist subscription $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git push --force origin sub
+          echo "Successfully updated single-commit branch: sub"

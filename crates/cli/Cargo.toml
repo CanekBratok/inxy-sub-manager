@@ -1,0 +1,20 @@
+[package]
+name = "inxy-sub-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "inxy-sub"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+clap.workspace = true
+dotenvy.workspace = true
+inxy-sub-core = { path = "../core" }
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

@@ -1,0 +1,56 @@
+# Разрешённые SNI / Host домены для режима --whitelist (обход белых списков)
+# Сопоставление поддерживает поддомены: запись "vk.com" пропустит "vk.com", "api.vk.com", "m.vk.com"
+# Если файл пуст, проверка по доменам отключается (остаётся фильтрация по протоколам/транспортам)
+
+# Экосистема VK / Mail.ru
+vk.com
+vk.ru
+userapi.com
+mail.ru
+ok.ru
+dzen.ru
+max.ru
+
+# Экосистема Яндекс
+yandex.ru
+ya.ru
+yastatic.net
+kinopoisk.ru
+
+# Маркетплейсы и сервисы
+ozon.ru
+wildberries.ru
+wb.ru
+avito.ru
+2gis.ru
+rutube.ru
+hh.ru
+rzd.ru
+
+# Банки и госсервисы
+gosuslugi.ru
+sberbank.ru
+sber.ru
+tbank.ru
+tinkoff.ru
+alfabank.ru
+vtb.ru
+pochta.ru
+nalog.gov.ru
+mos.ru
+
+# Операторы связи
+mts.ru
+megafon.ru
+beeline.ru
+t2.ru
+tele2.ru
+rt.ru
+
+# Крупные медиа и инфраструктура
+rbc.ru
+ria.ru
+tass.ru
+lenta.ru
+kp.ru
+rambler.ru

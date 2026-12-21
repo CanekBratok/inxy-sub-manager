@@ -1,0 +1,34 @@
+# Rust / Cargo
+/target
+Cargo.lock
+
+# Secrets & local desktop settings (NEVER commit)
+.env
+.env.local
+app_settings.json
+
+# GeoIP database (download manually or via CI)
+GeoLite2-Country.mmdb
+*.mmdb
+
+# Node / Frontend / Tauri build artifacts
+apps/desktop/node_modules
+apps/desktop/dist
+apps/desktop/src-tauri/target
+apps/desktop/src-tauri/gen/schemas
+
+# Generated subscriptions (published to dedicated `sub` branch in CI)
+sub.txt
+sub_b64.txt
+sub_reality.txt
+sub_all.txt
+state.json
+
+# Local binaries & OS junk
+bin/
+xray
+xray.exe
+sing-box
+sing-box.exe
+.DS_Store
+Thumbs.db
