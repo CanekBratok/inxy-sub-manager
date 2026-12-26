@@ -1,0 +1,2 @@
+#profile-title: Free Whitelist All
+#profile-update-interval: 0.5
