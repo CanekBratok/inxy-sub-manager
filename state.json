@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "last_updated": "2027-01-02T07:30:01.314773409Z",
+  "last_discovery": "2027-01-01T03:03:44.353787314Z",
+  "total_sources": 44,
+  "last_run_stats": {
+    "sources_total": 44,
+    "sources_ok": 44,
+    "raw_extracted": 44072,
+    "unique_candidates": 18071,
+    "after_whitelist": 3722,
+    "stage1_passed": 454,
+    "stage2_passed": 0,
+    "active_alive": 0,
+    "quarantined_count": 0,
+    "exported_top": 0,
+    "exported_reality": 0,
+    "exported_all": 0,
+    "avg_latency_ms": null,
+    "avg_uptime_pct": 0.0,
+    "duration_secs": 102.1,
+    "real_check_used": true,
+    "real_check_engine": "xray + sing-box"
+  },
+  "nodes": {}
+}
